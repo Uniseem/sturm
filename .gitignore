@@ -1,0 +1,16 @@
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.Python
+.pytest_cache/
+
+.vscode/
+.qtcreator/
+
+dist/
+build/
+*.spec.bak
+
+# Local packaged release artifact (upload as GitHub Release asset instead)
+release.zip

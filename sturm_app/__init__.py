@@ -1,0 +1,2 @@
+"""Sturm polynomial analyzer package."""
+
