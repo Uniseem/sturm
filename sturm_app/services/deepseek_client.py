@@ -47,10 +47,11 @@ async def process_with_deepseek_api(input_str: str, api_key: str) -> str:
 现在处理: {input_str}"""
 
     data = {
-        "model": "deepseek-chat",
+        "model": "deepseek-v4-flash",
         "messages": [{"role": "user", "content": prompt}],
         "temperature": 0.0,
         "max_tokens": 200,
+        "thinking": {"type": "disabled"},
     }
 
     try:

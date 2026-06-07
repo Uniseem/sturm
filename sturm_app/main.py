@@ -12,3 +12,6 @@ def run_app() -> int:
     window.show()
     return app.exec()
 
+
+if __name__ == "__main__":
+    raise SystemExit(run_app())

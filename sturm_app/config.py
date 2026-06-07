@@ -10,7 +10,19 @@ class AppConfig:
     )
 
 
+def _load_api_key() -> str:
+    try:
+        from sturm_app import local_secrets
+
+        key = getattr(local_secrets, "DEEPSEEK_API_KEY", "")
+        if key and key.strip():
+            return key.strip()
+    except ImportError:
+        pass
+
+    return os.getenv("DEEPSEEK_API_KEY", "")
+
+
 def load_config() -> AppConfig:
-    # Security: only read API key from environment variable.
-    return AppConfig(api_key=os.getenv("DEEPSEEK_API_KEY", ""))
+    return AppConfig(api_key=_load_api_key())
 

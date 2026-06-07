@@ -26,6 +26,15 @@ from sympy import Poly, latex
 
 from sturm_app.config import AppConfig
 from sturm_app.ui.latex_widgets import ClickableLatexLabel
+from sturm_app.ui.theme import (
+    TOKENS,
+    build_app_stylesheet,
+    progress_style_error,
+    progress_style_ready,
+    progress_style_running,
+    progress_style_success,
+)
+from sturm_app.ui.widgets import make_hero_badge, make_section_badge, make_title_row
 from sturm_app.workers.calculation_worker import CalculationWorker
 
 
@@ -41,8 +50,8 @@ class MainWindow(QWidget):
 
         self.setObjectName("RootWindow")
         self.setWindowTitle("Sturm Lab")
-        self.resize(1280, 860)
-        self.setMinimumSize(920, 620)
+        self.resize(1320, 900)
+        self.setMinimumSize(960, 680)
 
         self._resize_debounce = QTimer(self)
         self._resize_debounce.setSingleShot(True)
@@ -58,27 +67,32 @@ class MainWindow(QWidget):
 
     def _build_ui(self):
         root = QVBoxLayout(self)
-        root.setContentsMargins(18, 18, 18, 18)
-        root.setSpacing(14)
+        root.setContentsMargins(24, 24, 24, 24)
+        root.setSpacing(18)
 
         top = QFrame()
         top.setObjectName("hero")
         top_l = QHBoxLayout(top)
-        top_l.setContentsMargins(18, 14, 18, 14)
+        top_l.setContentsMargins(24, 20, 24, 20)
+        top_l.setSpacing(20)
 
         title_col = QVBoxLayout()
-        self.title_label = QLabel("STURM · POLYNOMIAL STUDIO")
-        self.title_label.setObjectName("title")
-        self.subtitle = QLabel("输入表达式或需求，自动标准化后完成不可约性与实根分析")
+        title_col.setSpacing(10)
+        title_col.addWidget(make_hero_badge("Polynomial Analysis", top))
+        title_row = make_title_row(top)
+        self.title_label = title_row.itemAt(0).widget()
+        title_col.addLayout(title_row)
+        self.subtitle = QLabel("输入表达式或自然语言需求，自动标准化并完成不可约性与实根分析")
         self.subtitle.setObjectName("subtitle")
-        title_col.addWidget(self.title_label)
+        self.subtitle.setWordWrap(True)
         title_col.addWidget(self.subtitle)
         top_l.addLayout(title_col, 1)
 
         self.btn_docs = QPushButton("查看文档")
         self.btn_docs.clicked.connect(self.open_principle_pdf)
-        self.btn_docs.setObjectName("btnGhost")
-        top_l.addWidget(self.btn_docs)
+        self.btn_docs.setObjectName("btnSecondary")
+        self.btn_docs.setCursor(Qt.PointingHandCursor)
+        top_l.addWidget(self.btn_docs, 0, Qt.AlignTop)
         root.addWidget(top)
 
         self.status_bar = QProgressBar()
@@ -90,10 +104,10 @@ class MainWindow(QWidget):
         root.addWidget(self.status_bar)
 
         main_grid = QGridLayout()
-        main_grid.setHorizontalSpacing(14)
-        main_grid.setVerticalSpacing(14)
-        main_grid.setColumnStretch(0, 5)
-        main_grid.setColumnStretch(1, 4)
+        main_grid.setHorizontalSpacing(18)
+        main_grid.setVerticalSpacing(18)
+        main_grid.setColumnStretch(0, 11)
+        main_grid.setColumnStretch(1, 9)
         main_grid.setRowStretch(0, 1)
         root.addLayout(main_grid, 1)
 
@@ -109,40 +123,39 @@ class MainWindow(QWidget):
         panel = QFrame()
         panel.setObjectName("panel")
         layout = QVBoxLayout(panel)
-        layout.setContentsMargins(16, 16, 16, 16)
-        layout.setSpacing(12)
+        layout.setContentsMargins(20, 20, 20, 20)
+        layout.setSpacing(16)
 
-        cap = QLabel("输入区")
-        cap.setObjectName("cap")
-        layout.addWidget(cap)
+        layout.addWidget(make_section_badge("Input", panel))
 
         self.input_edit = QTextEdit()
-        self.input_edit.setPlaceholderText("例：x**4 - x - 1 或 生成一个四次不可约多项式")
+        self.input_edit.setPlaceholderText("例：x**4 - x - 1  或  生成一个四次不可约多项式")
         self.input_edit.setAcceptRichText(False)
-        mono = QFont("Cascadia Mono", 11)
+        mono = QFont("JetBrains Mono", 11)
+        if not mono.exactMatch():
+            mono = QFont("Cascadia Mono", 11)
         if not mono.exactMatch():
             mono = QFont("Consolas", 11)
         self.input_edit.setFont(mono)
-        self.input_edit.setMinimumHeight(90)
-        self.input_edit.setMaximumHeight(130)
-        self.input_edit.setViewportMargins(0, 0, 0, 34)
+        self.input_edit.setMinimumHeight(96)
+        self.input_edit.setMaximumHeight(136)
+        self.input_edit.setViewportMargins(0, 0, 0, 38)
         layout.addWidget(self.input_edit)
 
-        self.btn_compute = QPushButton("运行分析")
+        self.btn_compute = QPushButton("运行分析 →")
         self.btn_compute.setObjectName("btnPrimary")
         self.btn_compute.clicked.connect(self.perform_calculation)
+        self.btn_compute.setCursor(Qt.PointingHandCursor)
         self.btn_compute.setParent(self.input_edit)
         self.btn_compute.raise_()
 
-        latex_cap = QLabel("识别到的函数")
-        latex_cap.setObjectName("cap")
-        layout.addWidget(latex_cap)
+        layout.addWidget(make_section_badge("Formula", panel))
 
         self.latex_label = ClickableLatexLabel(self)
         self.latex_label.setObjectName("latex")
         self.latex_label.setAlignment(Qt.AlignCenter)
-        self.latex_label.setMinimumHeight(72)
-        self.latex_label.setMaximumHeight(120)
+        self.latex_label.setMinimumHeight(78)
+        self.latex_label.setMaximumHeight(128)
         self.latex_label.setText("等待输入…")
         self.latex_box = QFrame()
         self.latex_box.setObjectName("overlayBox")
@@ -153,13 +166,12 @@ class MainWindow(QWidget):
         layout.addWidget(self.latex_box)
         self.btn_copy_latex = QPushButton("复制 LaTeX", self.latex_box)
         self.btn_copy_latex.setObjectName("btnGhost")
-        self.btn_copy_latex.setFixedSize(88, 26)
+        self.btn_copy_latex.setFixedSize(96, 30)
         self.btn_copy_latex.clicked.connect(self.copy_latex_code)
+        self.btn_copy_latex.setCursor(Qt.PointingHandCursor)
         self.btn_copy_latex.raise_()
 
-        plot_cap = QLabel("函数图像")
-        plot_cap.setObjectName("cap")
-        layout.addWidget(plot_cap)
+        layout.addWidget(make_section_badge("Visualization", panel))
         self.plot_label = QLabel()
         self.plot_label.setObjectName("plot")
         self.plot_label.setAlignment(Qt.AlignCenter)
@@ -171,21 +183,30 @@ class MainWindow(QWidget):
         panel = QFrame()
         panel.setObjectName("panel")
         layout = QVBoxLayout(panel)
-        layout.setContentsMargins(16, 16, 16, 16)
-        layout.setSpacing(12)
+        layout.setContentsMargins(20, 20, 20, 20)
+        layout.setSpacing(16)
 
-        self.irred_label = self._metric_block("不可约性结论")
-        self.bounds_label = self._metric_block("根区间估计")
-        layout.addWidget(self.irred_label)
-        layout.addWidget(self.bounds_label)
+        inverted = QFrame()
+        inverted.setObjectName("invertedPanel")
+        inverted_layout = QVBoxLayout(inverted)
+        inverted_layout.setContentsMargins(18, 18, 18, 18)
+        inverted_layout.setSpacing(14)
+        inverted_layout.addWidget(make_section_badge("Analysis", inverted, inverted=True))
 
-        roots_cap = QLabel("全部实根")
-        roots_cap.setObjectName("cap")
-        layout.addWidget(roots_cap)
+        metrics_row = QHBoxLayout()
+        metrics_row.setSpacing(12)
+        self.irred_label = self._metric_block("IRREDUCIBILITY")
+        self.bounds_label = self._metric_block("ROOT BOUNDS")
+        metrics_row.addWidget(self.irred_label, 1)
+        metrics_row.addWidget(self.bounds_label, 1)
+        inverted_layout.addLayout(metrics_row)
+        layout.addWidget(inverted)
+
+        layout.addWidget(make_section_badge("Real Roots", panel))
         self.roots_browser = QTextBrowser()
         self.roots_browser.setObjectName("roots")
-        self.roots_browser.setMinimumHeight(120)
-        self.roots_browser.setMaximumHeight(180)
+        self.roots_browser.setMinimumHeight(128)
+        self.roots_browser.setMaximumHeight(190)
         self.roots_box = QFrame()
         self.roots_box.setObjectName("overlayBox")
         roots_box_layout = QVBoxLayout(self.roots_box)
@@ -196,12 +217,14 @@ class MainWindow(QWidget):
         layout.addWidget(self.roots_box, 0)
         self.btn_copy_roots = QPushButton("复制", self.roots_box)
         self.btn_copy_roots.setObjectName("btnGhost")
-        self.btn_copy_roots.setFixedSize(56, 26)
+        self.btn_copy_roots.setFixedSize(64, 30)
         self.btn_copy_roots.clicked.connect(self.copy_roots_text)
         self.btn_export_roots = QPushButton("下载 xlsx", self.roots_box)
         self.btn_export_roots.setObjectName("btnGhost")
-        self.btn_export_roots.setFixedSize(88, 26)
+        self.btn_export_roots.setFixedSize(96, 30)
         self.btn_export_roots.clicked.connect(self.export_roots_xlsx)
+        self.btn_copy_roots.setCursor(Qt.PointingHandCursor)
+        self.btn_export_roots.setCursor(Qt.PointingHandCursor)
         self.btn_copy_roots.raise_()
         self.btn_export_roots.raise_()
         layout.addStretch(1)
@@ -211,7 +234,8 @@ class MainWindow(QWidget):
         block = QFrame()
         block.setObjectName("metric")
         lay = QVBoxLayout(block)
-        lay.setContentsMargins(12, 10, 12, 10)
+        lay.setContentsMargins(14, 12, 14, 12)
+        lay.setSpacing(6)
         cap = QLabel(title)
         cap.setObjectName("metricCap")
         val = QLabel("—")
@@ -223,82 +247,16 @@ class MainWindow(QWidget):
         return block
 
     def _apply_theme(self):
-        self.setStyleSheet(
-            """
-            QWidget#RootWindow { background: #f3f6fb; color: #1f2937; font-size: 13px; }
-            QFrame#hero { background: #ffffff; border: 1px solid #dbe4f0; border-radius: 12px; }
-            QLabel#title { font-size: 21px; font-weight: 700; color: #0f172a; }
-            QLabel#subtitle { color: #5b6b84; }
-            QProgressBar#statusBar {
-                background: #f2f6fd;
-                border: 1px solid #cfdcf1;
-                border-radius: 10px;
-                color: #2f4466;
-                padding: 1px;
-                min-height: 20px;
-                text-align: center;
-                font-weight: 600;
-            }
-            QProgressBar#statusBar::chunk {
-                background: qlineargradient(
-                    x1:0, y1:0, x2:1, y2:0,
-                    stop:0 #7dd3fc, stop:0.55 #4f9cf7, stop:1 #2563eb
-                );
-                border-radius: 8px;
-            }
-            QFrame#panel { background: #ffffff; border: 1px solid #dbe4f0; border-radius: 12px; }
-            QLabel#cap { color: #51627e; font-weight: 700; font-size: 11px; letter-spacing: 0.4px; }
-            QPushButton#btnPrimary {
-                background: #2563eb; color: #fff; border: none; border-radius: 8px; padding: 10px 20px; font-weight: 600;
-            }
-            QPushButton#btnPrimary:hover { background: #1d4ed8; }
-            QPushButton#btnPrimary:disabled { background: #93c5fd; color: #eff6ff; }
-            QPushButton#btnGhost { background: #ffffff; border: 1px solid #cfd9e8; border-radius: 8px; color: #334155; padding: 8px 16px; }
-            QPushButton#btnGhost:hover { background: #f8fbff; }
-            QTextEdit, QTextBrowser#roots { background: #f8fbff; border: 1px solid #d6e0ef; border-radius: 8px; padding: 10px; color: #1e293b; }
-            QTextEdit:focus { border: 1px solid #2563eb; }
-            QLabel#latex { background: #f8fbff; border: 1px solid #d6e0ef; border-radius: 8px; padding: 8px; color: #64748b; }
-            QLabel#plot { background: #f8fbff; border: 1px solid #d6e0ef; border-radius: 8px; padding: 1px; margin: 0px; }
-            QFrame#metric { background: #f9fbff; border: 1px solid #d6e0ef; border-radius: 8px; }
-            QLabel#metricCap { color: #64748b; font-size: 11px; font-weight: 700; }
-            QLabel#metricVal { color: #0f172a; font-size: 13px; }
-        """
+        self.setStyleSheet(build_app_stylesheet())
+        compact_ghost = (
+            "QPushButton { min-height: 28px; padding: 4px 12px; font-size: 12px; }"
         )
-        # 输入框内按钮样式
         self.btn_compute.setStyleSheet(
-            "QPushButton {"
-            "background: qlineargradient(x1:0,y1:0,x2:1,y2:0, stop:0 #3b82f6, stop:1 #2563eb);"
-            "color: #fff; border: 1px solid #1d4ed8; border-radius: 9px;"
-            "padding: 7px 14px; font-weight: 700; letter-spacing: 0.3px;"
-            "}"
-            "QPushButton:hover {"
-            "background: qlineargradient(x1:0,y1:0,x2:1,y2:0, stop:0 #60a5fa, stop:1 #3b82f6);"
-            "}"
-            "QPushButton:pressed {"
-            "background: qlineargradient(x1:0,y1:0,x2:1,y2:0, stop:0 #2563eb, stop:1 #1d4ed8);"
-            "}"
-            "QPushButton:disabled {"
-            "background: #bfdbfe; border: 1px solid #93c5fd; color: #eff6ff;"
-            "}"
+            f"QPushButton {{ min-height: 40px; padding: 8px 18px; font-weight: 600; }}"
         )
-        ghost_compact = (
-            "QPushButton {"
-            "background: #ffffff; border: 1px solid #cfd9e8; border-radius: 6px; color: #334155;"
-            "padding: 4px 10px; font-size: 11px;"
-            "}"
-            "QPushButton:hover { background: #f8fbff; }"
-        )
-        self.btn_copy_latex.setStyleSheet(ghost_compact)
-        self.btn_copy_roots.setStyleSheet(ghost_compact)
-        self.btn_export_roots.setStyleSheet(ghost_compact)
-        self.btn_docs.setStyleSheet(
-            "QPushButton {"
-            "background: #f5f7fb; border: 1px solid #d5dceb; color: #5b667a;"
-            "border-radius: 8px; padding: 8px 16px; font-weight: 500;"
-            "}"
-            "QPushButton:hover { background: #eef3fa; color: #475569; }"
-            "QPushButton:pressed { background: #e7edf7; }"
-        )
+        self.btn_copy_latex.setStyleSheet(compact_ghost)
+        self.btn_copy_roots.setStyleSheet(compact_ghost)
+        self.btn_export_roots.setStyleSheet(compact_ghost)
 
     @property
     def api_key(self) -> str:
@@ -328,7 +286,7 @@ class MainWindow(QWidget):
             self.status_bar.setFormat("API Key 未配置")
             return
         self.btn_compute.setEnabled(False)
-        self.btn_compute.setText("分析中...")
+        self.btn_compute.setText("分析中…")
         self._start_progress()
         self.roots_browser.setHtml("")
         self.plot_label.clear()
@@ -386,13 +344,19 @@ class MainWindow(QWidget):
 
         roots = result["roots"]
         if roots:
-            root_str = "<br>".join([f"x{i+1} = {r:.8f}" for i, r in enumerate(roots)])
+            accent = TOKENS.accent
+            root_str = "<br>".join(
+                [
+                    f'<span style="color:{accent}; font-weight:600;">x{i + 1}</span> = {r:.8f}'
+                    for i, r in enumerate(roots)
+                ]
+            )
         else:
             root_str = "无实根"
         self.roots_browser.setHtml(root_str)
         self._finish_progress(success=True)
         self.btn_compute.setEnabled(True)
-        self.btn_compute.setText("运行分析")
+        self.btn_compute.setText("运行分析 →")
 
         self.cleanup_thread()
         QTimer.singleShot(0, self._refresh_after_layout)
@@ -408,23 +372,14 @@ class MainWindow(QWidget):
         self.plot_label.clear()
         self._finish_progress(success=False)
         self.btn_compute.setEnabled(True)
-        self.btn_compute.setText("运行分析")
+        self.btn_compute.setText("运行分析 →")
         self.cleanup_thread()
 
     def _start_progress(self):
         self._progress_value = 8
         self.status_bar.setValue(self._progress_value)
         self.status_bar.setFormat("正在分析...")
-        self.status_bar.setStyleSheet(
-            "QProgressBar#statusBar {"
-            "background: #f2f6fd; border: 1px solid #cfdcf1; border-radius: 10px;"
-            "color: #2f4466; padding: 1px; min-height: 20px; text-align: center; font-weight: 600;"
-            "}"
-            "QProgressBar#statusBar::chunk {"
-            "background: qlineargradient(x1:0, y1:0, x2:1, y2:0, stop:0 #7dd3fc, stop:0.55 #4f9cf7, stop:1 #2563eb);"
-            "border-radius: 8px;"
-            "}"
-        )
+        self.status_bar.setStyleSheet(progress_style_running())
         if not self._progress_timer.isActive():
             self._progress_timer.start()
 
@@ -443,42 +398,17 @@ class MainWindow(QWidget):
             self._progress_value = 100
             self.status_bar.setValue(self._progress_value)
             self.status_bar.setFormat("分析完成")
-            self.status_bar.setStyleSheet(
-                "QProgressBar#statusBar {"
-                "background: #f0fdf4; border: 1px solid #a7f3d0; border-radius: 10px;"
-                "color: #14532d; padding: 1px; min-height: 20px; text-align: center; font-weight: 700;"
-                "}"
-                "QProgressBar#statusBar::chunk {"
-                "background: qlineargradient(x1:0, y1:0, x2:1, y2:0, stop:0 #4ade80, stop:1 #22c55e);"
-                "border-radius: 8px;"
-                "}"
-            )
+            self.status_bar.setStyleSheet(progress_style_success())
         else:
             self._progress_value = 0
             self.status_bar.setValue(self._progress_value)
             self.status_bar.setFormat("分析失败，请检查输入与网络后重试")
-            self.status_bar.setStyleSheet(
-                "QProgressBar#statusBar {"
-                "background: #fff1f2; border: 1px solid #fecdd3; border-radius: 10px;"
-                "color: #881337; padding: 1px; min-height: 20px; text-align: center; font-weight: 700;"
-                "}"
-                "QProgressBar#statusBar::chunk {"
-                "background: #fb7185; border-radius: 8px;"
-                "}"
-            )
+            self.status_bar.setStyleSheet(progress_style_error())
 
     def _set_progress_ready_style(self):
         self.status_bar.setValue(0)
         self.status_bar.setFormat("就绪")
-        self.status_bar.setStyleSheet(
-            "QProgressBar#statusBar {"
-            "background: #f0fdf4; border: 1px solid #a7f3d0; border-radius: 10px;"
-            "color: #14532d; padding: 1px; min-height: 20px; text-align: center; font-weight: 700;"
-            "}"
-            "QProgressBar#statusBar::chunk {"
-            "background: #4ade80; border-radius: 8px;"
-            "}"
-        )
+        self.status_bar.setStyleSheet(progress_style_ready())
 
     def copy_roots_text(self):
         if not self.last_result:
@@ -618,12 +548,24 @@ class MainWindow(QWidget):
         x_vals = np.linspace(left, right, 1000)
         y_vals = np.array([float(poly.eval(float(xv))) for xv in x_vals])
 
-        ax.plot(x_vals, y_vals, color="#2563eb", linewidth=max(1.0, min(2.4, 1.0 + 0.45 * dpr)), antialiased=True)
+        ax.plot(
+            x_vals,
+            y_vals,
+            color=TOKENS.accent,
+            linewidth=max(1.0, min(2.4, 1.0 + 0.45 * dpr)),
+            antialiased=True,
+        )
         for r in roots:
             if left <= r <= right:
-                ax.plot(r, float(poly.eval(r)), "o", color="#dc2626", markersize=max(4.0, min(9.0, 3.2 + dpr)), zorder=5)
+                ax.plot(
+                    r,
+                    float(poly.eval(r)),
+                    "o",
+                    color=TOKENS.accent_secondary,
+                    markersize=max(4.0, min(9.0, 3.2 + dpr)),
+                    zorder=5,
+                )
 
-        # 给绘制内容留出安全边距，避免图像内容本身被边界裁切。
         x_span = max(1e-9, right - left)
         y_min = float(np.min(y_vals))
         y_max = float(np.max(y_vals))
@@ -631,9 +573,9 @@ class MainWindow(QWidget):
         ax.set_xlim(left - x_span * 0.02, right + x_span * 0.02)
         ax.set_ylim(y_min - y_span * 0.1, y_max + y_span * 0.06)
 
-        ax.axhline(0, color="#475569", linewidth=max(0.5, min(1.1, 0.45 + 0.2 * dpr)))
-        ax.axvline(0, color="#475569", linewidth=max(0.5, min(1.1, 0.45 + 0.2 * dpr)))
-        ax.grid(True, linestyle="--", alpha=0.45, linewidth=max(0.45, min(1.0, 0.35 + 0.18 * dpr)))
+        ax.axhline(0, color=TOKENS.muted_foreground, linewidth=max(0.5, min(1.1, 0.45 + 0.2 * dpr)))
+        ax.axvline(0, color=TOKENS.muted_foreground, linewidth=max(0.5, min(1.1, 0.45 + 0.2 * dpr)))
+        ax.grid(True, linestyle="--", alpha=0.35, color=TOKENS.border, linewidth=max(0.45, min(1.0, 0.35 + 0.18 * dpr)))
         # 给坐标数字更充足显示空间，避免左侧/底部数字裁切。
         fig.subplots_adjust(left=0.11, right=0.992, bottom=0.12, top=0.99)
 
@@ -646,7 +588,7 @@ class MainWindow(QWidget):
         ax.tick_params(axis="both", labelsize=9)
 
         buf = BytesIO()
-        fig.savefig(buf, format="png", dpi=high_dpi, facecolor="white", edgecolor="none", backend="Agg")
+        fig.savefig(buf, format="png", dpi=high_dpi, facecolor=TOKENS.muted, edgecolor="none", backend="Agg")
         buf.seek(0)
         pixmap = QPixmap()
         pixmap.loadFromData(buf.getvalue())

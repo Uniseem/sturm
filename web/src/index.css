@@ -1,0 +1,49 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+  }
+
+  body {
+    @apply min-h-screen bg-background font-body text-foreground antialiased;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+    }
+  }
+}
+
+@layer components {
+  .neu-surface {
+    @apply bg-background shadow-neu;
+  }
+
+  .neu-card {
+    @apply rounded-[32px] bg-background p-8 shadow-neu transition-all duration-300 ease-out md:p-10;
+  }
+
+  .neu-card-hover {
+    @apply hover:-translate-y-1 hover:shadow-neu-hover;
+  }
+
+  .neu-well {
+    @apply rounded-2xl bg-background shadow-neu-inset-deep;
+  }
+
+  .neu-well-shallow {
+    @apply rounded-2xl bg-background shadow-neu-inset;
+  }
+
+  .focus-ring {
+    @apply focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-background;
+  }
+}

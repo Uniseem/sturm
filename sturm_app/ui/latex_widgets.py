@@ -8,11 +8,15 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 
 
+from sturm_app.ui.theme import build_dialog_stylesheet
+
+
 class LatexZoomDialog(QDialog):
     def __init__(self, latex_str: str, parent=None):
         super().__init__(parent)
         self.setWindowTitle("公式详情")
-        self.setMinimumSize(620, 280)
+        self.setMinimumSize(640, 300)
+        self.setStyleSheet(build_dialog_stylesheet())
         self._latex_str = latex_str
 
         layout = QVBoxLayout(self)

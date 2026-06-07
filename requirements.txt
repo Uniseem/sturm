@@ -3,3 +3,6 @@ numpy
 matplotlib
 sympy
 aiohttp
+fastapi
+uvicorn[standard]
+pydantic

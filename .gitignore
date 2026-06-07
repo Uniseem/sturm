@@ -1,3 +1,8 @@
+sturm_app/local_secrets.py
+
+web/node_modules/
+web/dist/
+
 __pycache__/
 *.pyc
 *.pyo
